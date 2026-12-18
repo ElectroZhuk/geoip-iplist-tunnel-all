@@ -231,6 +231,11 @@ func parseCustomCIDRs(path string) ([]cidr, error) {
 }
 
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == "geosite" {
+		runGeoSite(os.Args[2:])
+		return
+	}
+
 	if len(os.Args) != 3 && len(os.Args) != 4 {
 		fmt.Fprintln(os.Stderr, "usage: geoip-merge INPUT.dat OUTPUT.dat [CUSTOM-IP.txt]")
 		os.Exit(2)
