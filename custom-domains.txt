@@ -1,0 +1,9 @@
+# Дополнительные доменные правила для общей категории ALL.
+# По умолчанию используется тип Domain (совпадает домен и его поддомены).
+# Допустимые префиксы: full:, keyword: (или substr:), regex:.
+#
+# Примеры:
+# example.com
+# full:exact.example.org
+# keyword:example
+# regex:^([a-z0-9-]+\.)?example\.net$
