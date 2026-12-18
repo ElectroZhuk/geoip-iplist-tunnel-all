@@ -16,6 +16,8 @@ type geoDomain struct { raw []byte; key string }
 func parseGeoDomain(data []byte) (geoDomain, error) {
  var d geoDomain
  var hasValue bool
+ var value string
+ var attributes []byte
  var typ uint64
  for off:=0; off<len(data); {
   f,err:=readField(data,&off); if err!=nil{return d,fmt.Errorf("domain: %w",err)}
@@ -26,15 +28,16 @@ func parseGeoDomain(data []byte) (geoDomain, error) {
   case f.number==2 && f.wire==2:
    if hasValue{return d,errors.New("duplicate domain value")}
    if len(f.bytes)==0{return d,errors.New("empty domain value")}
+   value=string(f.bytes)
    hasValue=true
   case f.number==3 && f.wire==2:
-   // Keep attributes intact in the original encoded record.
+   attributes=append(attributes,f.raw...)
   default: return d,fmt.Errorf("unsupported domain field %d (wire %d)",f.number,f.wire)
   }
  }
  if !hasValue{return d,errors.New("domain has no value")}
  d.raw=append([]byte(nil),data...)
- d.key=fmt.Sprintf("%d:",typ)+string(data)
+ d.key=fmt.Sprintf("%d:%s:%x",typ,value,attributes)
  return d,nil
 }
 
@@ -77,7 +80,7 @@ func makeCustomDomain(line string) (geoDomain,error) {
  var raw []byte
  raw=appendVarint(raw,uint64(1<<3)); raw=appendVarint(raw,typ)
  raw=appendBytesField(raw,2,[]byte(value))
- return geoDomain{raw:raw,key:fmt.Sprintf("%d:",typ)+value},nil
+ return geoDomain{raw:raw,key:fmt.Sprintf("%d:%s:",typ,value)},nil
 }
 
 func readCustomDomains(path string) ([]geoDomain,error) {
