@@ -1,4 +1,4 @@
-name: Build and publish GeoIP
+name: Build and publish GeoIP and GeoSite
 
 on:
   push:
@@ -6,7 +6,9 @@ on:
       - main
     paths:
       - "custom-ip.txt"
+      - "custom-domains.txt"
       - "main.go"
+      - "geosite.go"
       - ".github/workflows/build.yml"
   schedule:
     - cron: "17 */6 * * *"
@@ -37,25 +39,42 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          curl --fail --location --silent --show-error \
-            --retry 4 --retry-delay 5 \
+          curl --fail --location --silent --show-error --retry 4 --retry-delay 5 \
             "https://iplist.opencck.org/?format=geoip&data=cidr4" \
             --output /tmp/source-geoip.dat
-
           size="$(stat -c '%s' /tmp/source-geoip.dat)"
           if [ "$size" -lt 100 ]; then
-            echo "Downloaded file is unexpectedly small: $size bytes"
+            echo "Downloaded GeoIP file is unexpectedly small: $size bytes"
             exit 1
           fi
 
-          echo "Downloaded $size bytes"
-
-      - name: Merge all source groups into one category
+      - name: Download source GeoSite database
+        shell: bash
         run: |
           set -euo pipefail
-          go build -trimpath -o /tmp/geoip-merge ./main.go
+          curl --fail --location --silent --show-error --retry 4 --retry-delay 5 \
+            "https://iplist.opencck.org/?format=geosite&data=domains" \
+            --output /tmp/source-geosite.dat
+          size="$(stat -c '%s' /tmp/source-geosite.dat)"
+          if [ "$size" -lt 100 ]; then
+            echo "Downloaded GeoSite file is unexpectedly small: $size bytes"
+            exit 1
+          fi
+
+      - name: Build merger
+        run: go build -trimpath -o /tmp/geoip-merge ./main.go ./geosite.go
+
+      - name: Merge GeoIP groups into ALL
+        run: |
+          set -euo pipefail
           /tmp/geoip-merge /tmp/source-geoip.dat /tmp/geoip_iplist.dat custom-ip.txt
           sha256sum /tmp/geoip_iplist.dat | awk '{print $1}' > /tmp/geoip_iplist.dat.sha256
+
+      - name: Merge GeoSite groups into ALL
+        run: |
+          set -euo pipefail
+          /tmp/geoip-merge geosite /tmp/source-geosite.dat /tmp/geosite_iplist.dat custom-domains.txt
+          sha256sum /tmp/geosite_iplist.dat | awk '{print $1}' > /tmp/geosite_iplist.dat.sha256
 
       - name: Publish files to gh-pages
         shell: bash
@@ -63,20 +82,22 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-
           mkdir -p /tmp/geoip-publish
           install -m 0644 /tmp/geoip_iplist.dat /tmp/geoip-publish/geoip_iplist.dat
           install -m 0644 /tmp/geoip_iplist.dat.sha256 /tmp/geoip-publish/geoip_iplist.dat.sha256
+          install -m 0644 /tmp/geosite_iplist.dat /tmp/geoip-publish/geosite_iplist.dat
+          install -m 0644 /tmp/geosite_iplist.dat.sha256 /tmp/geoip-publish/geosite_iplist.dat.sha256
 
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
           git checkout --orphan gh-pages
           git rm -rf . >/dev/null 2>&1 || true
 
           install -m 0644 /tmp/geoip-publish/geoip_iplist.dat ./geoip_iplist.dat
           install -m 0644 /tmp/geoip-publish/geoip_iplist.dat.sha256 ./geoip_iplist.dat.sha256
+          install -m 0644 /tmp/geoip-publish/geosite_iplist.dat ./geosite_iplist.dat
+          install -m 0644 /tmp/geoip-publish/geosite_iplist.dat.sha256 ./geosite_iplist.dat.sha256
 
-          git add geoip_iplist.dat geoip_iplist.dat.sha256
-          git commit -m "Update merged GeoIP database"
+          git add geoip_iplist.dat geoip_iplist.dat.sha256 geosite_iplist.dat geosite_iplist.dat.sha256
+          git commit -m "Update GeoIP and GeoSite databases"
           git push --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gh-pages
