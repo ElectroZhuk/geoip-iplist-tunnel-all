@@ -250,6 +250,7 @@ func main() {
 	}
 
 	var groups int
+	var sourceGroups [][]byte
 	var metadata [][]byte
 	unique := make(map[string]cidr)
 
@@ -265,6 +266,7 @@ func main() {
 				fatal(err)
 			}
 			groups++
+			if code != "ALL" { sourceGroups = append(sourceGroups, append([]byte(nil), f.bytes...)) }
 			for _, c := range cidrs {
 				unique[cidrKey(c)] = c
 			}
@@ -303,13 +305,12 @@ func main() {
 	}
 
 	var output []byte
-	for _, raw := range metadata {
-		output = append(output, raw...)
-	}
+	for _, raw := range metadata { output = append(output, raw...) }
+	for _, raw := range sourceGroups { output = appendBytesField(output, 1, raw) }
 	output = appendBytesField(output, 1, geoIP)
 
 	// Validate the generated GeoIPList before writing it.
-	var outputGroups, outputCIDRs int
+	var outputGroups, outputCIDRs, allGroups int
 	for off := 0; off < len(output); {
 		f, err := readField(output, &off)
 		if err != nil {
@@ -320,14 +321,11 @@ func main() {
 			if err != nil {
 				fatal(fmt.Errorf("output validation: %w", err))
 			}
-			if code != "ALL" {
-				fatal(fmt.Errorf("output validation: unexpected category %q", code))
-			}
 			outputGroups++
-			outputCIDRs = len(cidrs)
+			if code == "ALL" { allGroups++; outputCIDRs = len(cidrs) }
 		}
 	}
-	if outputGroups != 1 || outputCIDRs != len(unique) {
+	if outputGroups != len(sourceGroups)+1 || allGroups != 1 || outputCIDRs != len(unique) {
 		fatal(fmt.Errorf("output validation failed: groups=%d ranges=%d unique=%d", outputGroups, outputCIDRs, len(unique)))
 	}
 	if outputCIDRs == 0 {
@@ -347,7 +345,7 @@ func main() {
 	fmt.Println("Conversion successful")
 	fmt.Printf("Source groups: %d\n", groups)
 	fmt.Printf("Unique IPv4 CIDRs: %d\n", len(unique))
-	fmt.Println("Output category: ALL")
+	fmt.Printf("Output categories: %d source categories + ALL\\n", len(sourceGroups))
 	fmt.Printf("Output file: %s (%d bytes)\n", os.Args[2], len(output))
 }
 
