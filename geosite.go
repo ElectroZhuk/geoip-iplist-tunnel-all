@@ -102,12 +102,13 @@ func runGeoSite(args []string) {
  if len(args)!=2 && len(args)!=3 {fmt.Fprintln(os.Stderr,"usage: geoip-merge geosite INPUT.dat OUTPUT.dat [CUSTOM-DOMAINS.txt]"); os.Exit(2)}
  input,err:=os.ReadFile(args[0]); if err!=nil{fatal(err)}
  if len(input)==0{fatal(errors.New("source GeoSite file is empty"))}
- unique:=make(map[string]geoDomain); groups:=0
+ unique:=make(map[string]geoDomain); groups:=0; var sourceGroups [][]byte
  for off:=0;off<len(input); {
   f,err:=readField(input,&off); if err!=nil{fatal(fmt.Errorf("GeoSiteList: %w",err))}
   if f.number!=1 || f.wire!=2{fatal(fmt.Errorf("unsupported GeoSiteList field %d (wire %d)",f.number,f.wire))}
   code,domains,err:=parseGeoSite(f.bytes); if err!=nil{fatal(err)}
   groups++
+  if code!="ALL" { sourceGroups=append(sourceGroups,append([]byte(nil),f.bytes...)) }
   for _,d:=range domains{unique[d.key]=d}
   fmt.Printf("Read group %-32s %d domains\n",code,len(domains))
  }
@@ -121,16 +122,18 @@ func runGeoSite(args []string) {
  var entry []byte
  entry=appendBytesField(entry,1,[]byte("ALL"))
  for _,k:=range keys{entry=appendBytesField(entry,2,unique[k].raw)}
- output:=appendBytesField(nil,1,entry)
- var outGroups,outDomains int
+ var output []byte
+ for _,raw:=range sourceGroups { output=appendBytesField(output,1,raw) }
+ output=appendBytesField(output,1,entry)
+ var outGroups,outDomains,allGroups int
  for off:=0;off<len(output); {
   f,err:=readField(output,&off); if err!=nil || f.number!=1 || f.wire!=2{fatal(errors.New("generated GeoSiteList failed validation"))}
-  code,domains,err:=parseGeoSite(f.bytes); if err!=nil || code!="ALL"{fatal(errors.New("generated GeoSite entry failed validation"))}
-  outGroups++; outDomains=len(domains)
+  code,domains,err:=parseGeoSite(f.bytes); if err!=nil{fatal(errors.New("generated GeoSite entry failed validation"))}
+  outGroups++; if code=="ALL" { allGroups++; outDomains=len(domains) }
  }
- if outGroups!=1 || outDomains!=len(unique) || outDomains==0{fatal(fmt.Errorf("output validation failed: groups=%d domains=%d unique=%d",outGroups,outDomains,len(unique)))}
+ if outGroups!=len(sourceGroups)+1 || allGroups!=1 || outDomains!=len(unique) || outDomains==0{fatal(fmt.Errorf("output validation failed: groups=%d domains=%d unique=%d",outGroups,outDomains,len(unique)))}
  if err:=os.WriteFile(args[1],output,0644); err!=nil{fatal(err)}
  written,err:=os.ReadFile(args[1]); if err!=nil || !bytes.Equal(written,output){fatal(errors.New("written GeoSite output verification failed"))}
  fmt.Println("GeoSite conversion successful")
- fmt.Printf("Source groups: %d\nUnique domain rules: %d\nOutput category: ALL\nOutput file: %s (%d bytes)\n",groups,len(unique),args[1],len(output))
+ fmt.Printf("Source groups: %d\nUnique domain rules: %d\nOutput categories: %d source categories + ALL\nOutput file: %s (%d bytes)\n",groups,len(unique),len(sourceGroups),args[1],len(output))
 }
