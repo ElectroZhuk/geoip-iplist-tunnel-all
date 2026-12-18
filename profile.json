@@ -1,15 +1,33 @@
+
 {
   "Name": "GeoIP Routing",
   "GlobalProxy": "false",
+
   "Geoipurl": "https://raw.githubusercontent.com/ElectroZhuk/geoip-iplist-tunnel-all/gh-pages/geoip_iplist.dat",
+  "Geositeurl": "https://YOUR_RAW_GITHUB_URL/geosite_iplist.dat",
+
+  "RemoteDNSType": "DoH",
+  "RemoteDNSDomain": "https://cloudflare-dns.com/dns-query",
+  "RemoteDNSIP": "1.1.1.1",
+
+  "DnsHosts": {
+    "cloudflare-dns.com": "1.1.1.1"
+  },
+
+  "ProxySites": [
+    "geosite:all"
+  ],
+
   "ProxyIp": [
     "geoip:all"
   ],
-  "ProxySites": [],
+
   "DirectSites": [],
   "DirectIp": [],
+
   "BlockSites": [],
   "BlockIp": [],
-  "DomainStrategy": "IPOnDemand",
+
+  "DomainStrategy": "IPIfNonMatch",
   "FakeDNS": "false"
 }
