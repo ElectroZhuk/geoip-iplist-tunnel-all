@@ -1,68 +1,76 @@
-# GeoIP IP list — объединение всех групп в `all`
+# GeoIP и GeoSite — объединение всех групп в ALL
 
-Этот репозиторий автоматически скачивает GeoIP-базу в формате CIDR IPv4 из OpenCCK, объединяет диапазоны IP-адресов всех исходных групп в одну категорию Xray/V2Ray с именем `all` и публикует бинарную базу вместе с контрольной суммой SHA-256 в ветку `gh-pages`.
+Репозиторий автоматически загружает базы OpenCCK, объединяет записи исходных групп в одну категорию Xray/V2Ray `ALL` и публикует бинарные файлы и SHA-256 в ветку `gh-pages`.
 
-## Источник
+## Источники
 
-`https://iplist.opencck.org/?format=geoip&data=cidr4`
+- GeoIP (IPv4 CIDR): `https://iplist.opencck.org/?format=geoip&data=cidr4`
+- GeoSite (домены): `https://iplist.opencck.org/?format=geosite&data=domains`
 
-Параметр `cidr4` означает, что источник предоставляет **только IPv4-диапазоны**.
+GeoIP-источник предоставляет IPv4-диапазоны. GeoSite-источник — доменные правила в бинарном формате v2rayGeoSiteDat.
 
-## Пользовательские IP-адреса
+## Пользовательские записи
 
-Дополнительные IPv4-адреса и подсети можно вручную добавлять в файл `custom-ip.txt` в ветке `main`.
+### IP-адреса
 
-- Одна запись на строку: адрес или подсеть в формате CIDR.
-- Поддерживаются IPv4-адреса и IPv4 CIDR (например, `203.0.113.10` или `198.51.100.0/24`).
-- Пустые строки и строки, начинающиеся с `#`, игнорируются.
-- Адреса автоматически нормализуются до сети; дубликаты с исходной базой удаляются.
-- Некорректная запись остановит сборку, чтобы ошибочный список не попал в публикацию.
+Добавляйте IPv4-адреса и CIDR в `custom-ip.txt`: одна запись на строку. Пустые строки и комментарии с `#` игнорируются. Некорректная запись остановит сборку.
 
-После изменения `custom-ip.txt` workflow запустится автоматически при push в `main`. Пользовательский список хранится в `main` и не перезаписывается публикацией в `gh-pages`.
+### Домены
 
-Источник OpenCCK сейчас предоставляет только IPv4, поэтому IPv6 в пользовательском файле пока не поддерживается.
+Добавляйте правила в `custom-domains.txt`, по одному на строку. По умолчанию применяется тип `Domain` (совпадает домен и его поддомены). Доступны явные префиксы:
+
+- `full:` — точное совпадение;
+- `keyword:` или `substr:` — поиск подстроки;
+- `regex:` — регулярное выражение.
+
+Пример:
+
+```text
+example.com
+full:exact.example.org
+keyword:example
+regex:^([a-z0-9-]+\.)?example\.net$
+```
+
+Пустые строки и строки с `#` игнорируются. Некорректные записи остановят сборку. Оба пользовательских файла хранятся в `main` и не перезаписываются публикацией.
 
 ## Опубликованные файлы
 
-После первого успешного запуска workflow файлы будут доступны по постоянным ссылкам:
+После успешного запуска workflow:
 
-- GeoIP-база:  
-  `https://raw.githubusercontent.com/ElectroZhuk/geoip-iplist-tunnel-all/gh-pages/geoip_iplist.dat`
-- Контрольная сумма SHA-256:  
-  `https://raw.githubusercontent.com/ElectroZhuk/geoip-iplist-tunnel-all/gh-pages/geoip_iplist.dat.sha256`
+| Назначение | Файл |
+|---|---|
+| GeoIP | `https://raw.githubusercontent.com/ElectroZhuk/geoip-iplist-tunnel-all/gh-pages/geoip_iplist.dat` |
+| GeoIP SHA-256 | `https://raw.githubusercontent.com/ElectroZhuk/geoip-iplist-tunnel-all/gh-pages/geoip_iplist.dat.sha256` |
+| GeoSite | `https://raw.githubusercontent.com/ElectroZhuk/geoip-iplist-tunnel-all/gh-pages/geosite_iplist.dat` |
+| GeoSite SHA-256 | `https://raw.githubusercontent.com/ElectroZhuk/geoip-iplist-tunnel-all/gh-pages/geosite_iplist.dat.sha256` |
 
 ## Автоматическая сборка
 
-GitHub Actions запускает сборку:
+GitHub Actions запускает сборку каждые 6 часов, при изменении исходников или пользовательских списков в `main`, а также вручную через **Actions → Build and publish GeoIP and GeoSite → Run workflow**.
 
-- автоматически каждые 6 часов (UTC);
-- при изменениях в ветке `main`;
-- вручную через **Actions → Build and publish GeoIP → Run workflow**.
+Обе базы проверяются до публикации. Если скачивание, обработка или проверка завершаются ошибкой, публикация не выполняется, а предыдущие файлы в `gh-pages` остаются доступными.
 
-Workflow проверяет структуру исходного protobuf-файла и убеждается, что результат содержит ровно одну GeoIP-запись с категорией `all`.
+## Использование в 3x-ui / Xray
 
-Если скачивание, обработка или проверка завершаются ошибкой, новая версия не публикуется. Предыдущие опубликованные файлы остаются доступными.
+Добавьте GeoSite как пользовательскую GeoSite-базу с alias `iplist` и URL:
 
-## Использование в 3x-ui
+`https://raw.githubusercontent.com/ElectroZhuk/geoip-iplist-tunnel-all/gh-pages/geosite_iplist.dat`
 
-Добавьте файл как пользовательский GeoIP-источник:
-
-- **Тип:** GeoIP
-- **Alias:** `iplist`
-- **URL:** `https://raw.githubusercontent.com/ElectroZhuk/geoip-iplist-tunnel-all/gh-pages/geoip_iplist.dat`
-
-При таком alias панель 3x-ui использует имя файла `geoip_iplist.dat`. После добавления источника обновите GeoIP-файл в панели.
-
-Ожидаемый путь на сервере:
-
-`/usr/local/x-ui/bin/geoip_iplist.dat`
-
-## Использование в правилах Xray
-
-Для обращения к пользовательской категории используйте внешний GeoIP-синтаксис:
+Пример правила маршрутизации:
 
 ```json
-"ip": ["ext:geoip_iplist.dat:all"]
+{
+  "type": "field",
+  "outboundTag": "vpn",
+  "domain": ["ext:geosite_iplist.dat:ALL"]
+}
 ```
 
-Убедитесь, что файл находится в каталоге geodata, который использует Xray, и что в правиле указан тот же файл.
+Существующая GeoIP-база остаётся доступна по прежнему URL и используется без изменений:
+
+```json
+"ip": ["ext:geoip_iplist.dat:ALL"]
+```
+
+Убедитесь, что оба файла находятся в каталоге geodata, который использует Xray, и что имена в правилах совпадают с именами файлов.
