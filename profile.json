@@ -4,7 +4,7 @@
   "GlobalProxy": "false",
 
   "Geoipurl": "https://raw.githubusercontent.com/ElectroZhuk/geoip-iplist-tunnel-all/gh-pages/geoip_iplist.dat",
-  "Geositeurl": "https://YOUR_RAW_GITHUB_URL/geosite_iplist.dat",
+  "Geositeurl": "https://raw.githubusercontent.com/ElectroZhuk/geoip-iplist-tunnel-all/gh-pages/geosite_iplist.dat",
 
   "RemoteDNSType": "DoH",
   "RemoteDNSDomain": "https://cloudflare-dns.com/dns-query",
