@@ -7,3 +7,12 @@
 # full:exact.example.org
 # keyword:example
 # regex:^([a-z0-9-]+\.)?example\.net$
+
+
+
+oaiusercontent.com
+chatgpt.com
+openai.com
+oaistatic.com
+oaistatsig.com
+auth.openai.com
