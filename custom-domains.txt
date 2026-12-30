@@ -9,10 +9,29 @@
 # regex:^([a-z0-9-]+\.)?example\.net$
 
 
-
+# ChatGPT
 oaiusercontent.com
 chatgpt.com
 openai.com
 oaistatic.com
 oaistatsig.com
 auth.openai.com
+
+# GeforceNOW
+geforcenow.com
+nvidiagrid.net
+nvidia.com
+cloudmatchbeta.nvidiagrid.net
+prod.cloudmatchbeta.nvidiagrid.net
+play.geforcenow.com
+mes.geforcenow.com
+status.geforcenow.com
+login.zoneregistry.geforcenow.com
+login.nvidia.com
+login.nvgs.nvidia.com
+api-prod.nvidia.com
+api.gdn.nvidia.com
+apps.gxn.nvidia.com
+events.telemetry.data.nvidia.com
+telemetry.gfe.nvidia.com
+prod.otel.kaizen.nvidia.com
